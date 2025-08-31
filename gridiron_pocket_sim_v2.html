@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Gridiron Pocket Sim — v2 (iPhone-ready)</title>
+<style>
+  :root{--bg:#0c0f14;--panel:#141923;--panel-2:#0f141c;--text:#e9eef7;--muted:#9fb2cc;--accent:#46a0ff;--good:#37d67a;--bad:#ff6b6b;--warn:#ffd166;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;min-height:100vh;}
+  header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg, rgba(12,15,20,.96) 0%, rgba(12,15,20,.85) 100%);backdrop-filter: blur(8px);border-bottom:1px solid #1f2733;}
+  .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:8px;}
+  .title{font-weight:800;letter-spacing:.3px;font-size:18px;}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--panel);border:1px solid #1f2733;font-size:12px;color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 14px;border:1px solid #243041;border-radius:12px;background:var(--panel);color:var(--text);font-weight:700;letter-spacing:.3px;font-size:14px;touch-action: manipulation;}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:linear-gradient(180deg,#1f6dff,#0e53d6);border-color:#0e53d6;}
+  .btn.good{background:linear-gradient(180deg,#2fb86e,#1c9a57);border-color:#157a45;}
+  .btn.bad{background:linear-gradient(180deg,#ff6961,#e14646);border-color:#b33838;}
+  .btn.ghost{background:transparent;border-color:#2b3545}
+  .btn.small{padding:8px 10px;font-size:12px;border-radius:10px;}
+  .btn.block{width:100%}
+  .row{display:flex;gap:8px}
+  .row.wrap{flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .grid{display:grid;gap:8px}
+  .grid.two{grid-template-columns:1fr 1fr}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  .card{background:var(--panel);border:1px solid #1f2733;border-radius:14px;padding:12px;}
+  .card.alt{background:var(--panel-2);}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type="text"], input[type="number"], input[type="url"], select, textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3545;background:#0b1017;color:var(--text);font-size:14px;outline:none;}
+  input[type="range"]{width:100%}
+  .tabs{display:flex;gap:8px;padding:8px;overflow:auto}
+  .tabs .tab{padding:10px 12px;border-radius:999px;border:1px solid #2b3545;background:#0b1017;color:var(--muted);white-space:nowrap}
+  .tabs .tab.active{background:linear-gradient(180deg,#22314a,#172233);color:var(--text)}
+  .section{padding:12px;display:none}
+  .section.active{display:block}
+  .scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:linear-gradient(180deg,#0b1119,#0a0f16);border:1px solid #1f2733;border-radius:12px;padding:10px;}
+  .team{display:flex;align-items:center;gap:10px;min-width:0;}
+  .team .logo{width:36px;height:36px;border-radius:8px;background:#222;border:1px solid #2b3545;overflow:hidden;flex:0 0 auto}
+  .team .logo img{width:100%;height:100%;object-fit:cover}
+  .team .name{font-weight:800; font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .score{font-size:28px;font-weight:900;letter-spacing:1px}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .pill{padding:6px 8px;border-radius:999px;border:1px solid #2b3545;color:var(--muted);font-size:12px}
+  .playbyplay{height:38vh;overflow:auto;padding:8px;background:#0b1017;border:1px solid #2b3545;border-radius:10px}
+  .mini{font-size:12px;color:var(--muted)}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:#121826;border:1px solid #2b3545;padding:2px 6px;border-radius:6px;font-size:12px}
+  .meter{height:10px;background:#0b1017;border:1px solid #2b3545;border-radius:999px;overflow:hidden}
+  .meter > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#6ec1ff)}
+  .flex{display:flex;gap:8px;align-items:center}
+  .sticky-footer{position:sticky;bottom:0;z-index:5;background:linear-gradient(0deg, rgba(12,15,20,.97) 0%, rgba(12,15,20,.8) 100%);padding:10px;border-top:1px solid #1f2733;backdrop-filter: blur(8px);}
+  .hidden{display:none !important}
+  .sep{height:1px;background:#1f2733;margin:6px 0}
+  .hint{font-size:12px;color:var(--muted)}
+  .tag{font-size:10px;color:#000;background:var(--warn);padding:2px 6px;border-radius:999px;font-weight:700}
+  @supports(padding:max(0px)){header{padding-top: max(0px, env(safe-area-inset-top));}.sticky-footer{padding-bottom:max(10px, env(safe-area-inset-bottom));}}
+  /* Make the layout friendly for narrow phones */
+  @media (max-width:420px){ .grid.two{grid-template-columns:1fr;} .grid.three{grid-template-columns:1fr;} .score{font-size:26px} .team .logo{width:44px;height:44px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><div class="title">🏈 Gridiron Pocket Sim — v2</div><div class="chip">iPhone • Portrait</div></div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-target="sim">Game</button>
+    <button class="tab" data-target="setup">Setup</button>
+    <button class="tab" data-target="editor">Team Editor</button>
+    <button class="tab" data-target="stats">Stats</button>
+    <button class="tab" data-target="save">Save/Share</button>
+  </div>
+</header>
+
+<main>
+  <section class="section active" id="sim">
+    <div class="grid">
+      <div class="scoreboard card">
+        <div class="team" id="teamAHead"><div class="logo"><img id="logoA" alt=""></div><div><div class="name" id="nameA">Home</div><div class="mini"><span id="abbrA">HOM</span> • <span id="recordA">0-0</span></div></div></div>
+        <div class="center"><div class="score"><span id="scoreA">0</span> - <span id="scoreB">0</span></div><div class="row"><span class="pill" id="clock">15:00 Q1</span><span class="pill" id="ball">Poss: —</span><span class="pill" id="weatherPill">Weather: Clear</span></div></div>
+        <div class="team" style="justify-content:flex-end;text-align:right" id="teamBHead"><div><div class="name" id="nameB">Away</div><div class="mini"><span id="abbrB">AWY</span> • <span id="recordB">0-0</span></div></div><div class="logo"><img id="logoB" alt=""></div></div>
+      </div>
+
+      <div class="card alt">
+        <div class="row wrap">
+          <button class="btn small primary" id="btnKickoff" type="button">Kickoff</button>
+          <button class="btn small" id="btnPlay" type="button">Play</button>
+          <button class="btn small" id="btnFast" type="button">Fast Sim</button>
+          <button class="btn small ghost" id="btnPause" type="button">Pause</button>
+          <button class="btn small bad" id="btnReset" type="button">Reset</button>
+        </div>
+        <div class="sep"></div>
+        <div class="grid two">
+          <div><label>Tempo</label><input type="range" min="0" max="100" value="50" id="tempo"><div class="hint">Higher = quicker clock drain</div></div>
+          <div><label>Randomness</label><input type="range" min="0" max="100" value="35" id="randomness"><div class="hint">Higher = more upsets & chaos</div></div>
+        </div>
+        <div class="grid two">
+          <div><label>Injuries</label><select id="injuries"><option value="off">Off</option><option value="low" selected>Low</option><option value="med">Medium</option><option value="high">High</option></select></div>
+          <div><label>Penalties</label><select id="penalties"><option value="off">Off</option><option value="realistic" selected>Realistic</option><option value="tight">Tight</option></select></div>
+        </div>
+        <div class="grid two">
+          <div><label>Quarter Length (min)</label><input id="qLen" type="number" min="1" max="20" step="1" value="12"></div>
+          <div><label>Overtime</label><select id="overtime"><option value="nfl" selected>NFL Rules</option><option value="none">No OT</option><option value="college">College (possessions)</option></select></div>
+        </div>
+        <div class="grid two">
+          <div><label>Home Field Advantage</label><input type="range" min="0" max="20" value="5" id="hfa"></div>
+          <div><label>Weather</label><select id="weather"><option value="clear" selected>Clear</option><option value="wind">Windy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="heat">Heat</option></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div class="flex"><span class="tag">Play-by-Play</span><span class="mini">Tap "Fast Sim" for quick results</span></div>
+          <div class="row"><button class="btn small ghost" id="btnStep" type="button">Step</button><button class="btn small ghost" id="btnToEnd" type="button">To End</button><button class="btn small ghost" id="btnClearLog" type="button">Clear</button></div>
+        </div>
+        <div class="playbyplay" id="log" aria-live="polite"></div>
+      </div>
+
+      <div class="card alt">
+        <div class="grid two">
+          <div><label>Win Probability</label><div class="meter"><i id="wpBar" style="width:50%"></i></div><div class="row" style="justify-content:space-between"><span id="wpALab" class="mini">Home 50%</span><span id="wpBLab" class="mini">Away 50%</span></div></div>
+          <div><label>Momentum</label><div class="meter"><i id="momBar" style="width:50%"></i></div><div class="row" style="justify-content:space-between"><span class="mini">-</span><span class="mini">+</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky-footer">
+      <div class="grid three">
+        <button class="btn good" id="btnQuickStart" type="button">Quick Start</button>
+        <button class="btn" id="btnSwap" type="button">Swap Sides</button>
+        <button class="btn" id="btnCoin" type="button">Coin Toss</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="setup">
+    <div class="card">
+      <div class="grid two">
+        <div class="col"><label>Home Team Preset</label><select id="presetA"></select><button class="btn small" id="loadA" type="button">Load Home</button></div>
+        <div class="col"><label>Away Team Preset</label><select id="presetB"></select><button class="btn small" id="loadB" type="button">Load Away</button></div>
+      </div>
+      <div class="sep"></div>
+      <div class="grid two">
+        <div class="col card alt">
+          <h3 style="margin:0 0 8px 0">Home Settings</h3>
+          <div class="grid two">
+            <div><label>City</label><input id="homeCity" type="text" value="Metro"></div>
+            <div><label>Nickname</label><input id="homeName" type="text" value="Blaze"></div>
+            <div><label>Abbrev</label><input id="homeAbbr" type="text" value="MTB"></div>
+            <div><label>Record</label><input id="homeRec" type="text" value="0-0"></div>
+          </div>
+          <div class="grid two"><div><label>Primary Color</label><input id="homeColor" type="text" value="#e21d48"></div><div><label>Secondary Color</label><input id="homeColor2" type="text" value="#0ea5e9"></div></div>
+          <div class="grid two"><div><label>Logo URL</label><input id="homeLogo" type="url" placeholder="https://..."></div><div><label>Use Emoji</label><input id="homeEmoji" type="text" value="🔥"></div></div>
+          <div class="sep"></div>
+          <div class="grid two"><div><label>Offense</label><input id="homeOff" type="number" min="1" max="99" value="80"></div><div><label>Defense</label><input id="homeDef" type="number" min="1" max="99" value="78"></div><div><label>Special Teams</label><input id="homeST" type="number" min="1" max="99" value="74"></div><div><label>Coaching</label><input id="homeC" type="number" min="1" max="99" value="76"></div><div><label>Run %</label><input id="homeRun" type="number" min="0" max="100" value="46"></div><div><label>Aggression</label><input id="homeAgg" type="number" min="0" max="100" value="55"></div></div>
+        </div>
+
+        <div class="col card alt">
+          <h3 style="margin:0 0 8px 0">Away Settings</h3>
+          <div class="grid two">
+            <div><label>City</label><input id="awayCity" type="text" value="Harbor"></div>
+            <div><label>Nickname</label><input id="awayName" type="text" value="Sharks"></div>
+            <div><label>Abbrev</label><input id="awayAbbr" type="text" value="HBS"></div>
+            <div><label>Record</label><input id="awayRec" type="text" value="0-0"></div>
+          </div>
+          <div class="grid two"><div><label>Primary Color</label><input id="awayColor" type="text" value="#1dd1a1"></div><div><label>Secondary Color</label><input id="awayColor2" type="text" value="#10b981"></div></div>
+          <div class="grid two"><div><label>Logo URL</label><input id="awayLogo" type="url" placeholder="https://..."></div><div><label>Use Emoji</label><input id="awayEmoji" type="text" value="🦈"></div></div>
+          <div class="sep"></div>
+          <div class="grid two"><div><label>Offense</label><input id="awayOff" type="number" min="1" max="99" value="77"></div><div><label>Defense</label><input id="awayDef" type="number" min="1" max="99" value="79"></div><div><label>Special Teams</label><input id="awayST" type="number" min="1" max="99" value="75"></div><div><label>Coaching</label><input id="awayC" type="number" min="1" max="99" value="74"></div><div><label>Run %</label><input id="awayRun" type="number" min="0" max="100" value="49"></div><div><label>Aggression</label><input id="awayAgg" type="number" min="0" max="100" value="52"></div></div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="grid two"><button class="btn block good" id="applyTeams" type="button">Apply to Game</button><button class="btn block" id="savePreset" type="button">Save As Preset</button></div>
+      <div class="hint" style="margin-top:6px">Tip: Use a logo URL or emoji for the team icon.</div>
+    </div>
+  </section>
+
+  <section class="section" id="editor">
+    <div class="card">
+      <h3 style="margin:0 0 8px 0">Bulk Editor</h3>
+      <div class="hint">Edit teams & ratings using JSON. Example is pre-filled.</div>
+      <textarea id="bulkJSON" rows="10" style="width:100%"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="importJSON" type="button">Import</button><button class="btn" id="exportJSON" type="button">Export Current Teams</button><button class="btn ghost" id="clearJSON" type="button">Clear</button></div>
+    </div>
+  </section>
+
+  <section class="section" id="stats">
+    <div class="card">
+      <h3 style="margin:0 0 8px 0">Team Stats (Game)</h3>
+      <div class="grid two">
+        <div><label id="statAName">Home</label><div class="grid two"><div class="mini">Total Yds</div><div id="aYds">0</div><div class="mini">Rush Yds</div><div id="aRush">0</div><div class="mini">Pass Yds</div><div id="aPass">0</div><div class="mini">TO</div><div id="aTO">0</div><div class="mini">TOP</div><div id="aTOP">0:00</div><div class="mini">Pen</div><div id="aPen">0-0</div><div class="mini">3rd Down</div><div id="a3rd">0/0</div></div></div>
+        <div><label id="statBName">Away</label><div class="grid two"><div class="mini">Total Yds</div><div id="bYds">0</div><div class="mini">Rush Yds</div><div id="bRush">0</div><div class="mini">Pass Yds</div><div id="bPass">0</div><div class="mini">TO</div><div id="bTO">0</div><div class="mini">TOP</div><div id="bTOP">0:00</div><div class="mini">Pen</div><div id="bPen">0-0</div><div class="mini">3rd Down</div><div id="b3rd">0/0</div></div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="row"><button class="btn small" id="btnBox" type="button">Box Score Card</button><button class="btn small ghost" id="btnClearStats" type="button">Clear Stats</button></div>
+      <canvas id="boxCanvas" width="720" height="1280" class="hidden"></canvas>
+      <a id="dlCard" class="btn small" download="box_score.png" href="#" style="display:none;margin-top:8px">Download Card</a>
+    </div>
+  </section>
+
+  <section class="section" id="save">
+    <div class="card">
+      <h3 style="margin:0 0 8px 0">Save & Share</h3>
+      <div class="grid two"><button class="btn block" id="saveLocal" type="button">Save to Device</button><button class="btn block" id="loadLocal" type="button">Load from Device</button></div>
+      <div class="sep"></div>
+      <div class="grid two"><button class="btn block ghost" id="exportState" type="button">Export Game State</button><button class="btn block ghost" id="importState" type="button">Import Game State</button></div>
+      <input type="file" id="filePicker" accept=".json" class="hidden">
+      <div class="hint" style="margin-top:8px">Saves use your browser storage. Export creates a JSON file you can share.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- Minimal helpers & safety: ensure touch triggers click on iOS ---------- */
+(function(){
+  // Fast fix: make any touchstart on a .btn trigger its click handler (prevent double events)
+  document.addEventListener('touchstart', function(e){
+    const b = e.target.closest && e.target.closest('.btn');
+    if(b){ e.preventDefault(); b.click(); }
+  }, {passive:false});
+})();
+
+/* ---------- Utilities ---------- */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const rand= (min,max)=>Math.random()*(max-min)+min;
+const choice= arr => arr[Math.floor(Math.random()*arr.length)];
+const nowStr=()=>new Date().toLocaleTimeString();
+const vibrate = ms => (navigator.vibrate && navigator.vibrate(ms));
+
+const RNG = (seed=Date.now()%2147483647)=>{
+  let s = seed;
+  return {
+    next(){ s = (s * 48271) % 2147483647; return s; },
+    float(){ return (this.next()-1)/2147483646; },
+    int(min,max){ return Math.floor(this.float()*(max-min+1))+min; }
+  };
+};
+
+function fmtClock(sec){ const m = Math.floor(sec/60), s = Math.floor(sec%60); return `${m}:${String(s).padStart(2,'0')}`; }
+function hexToRGBA(hex, a=1){ const h = hex.replace('#',''); const bigint = parseInt(h,16); const r = (bigint>>16)&255, g=(bigint>>8)&255, b=bigint&255; return `rgba(${r},${g},${b},${a})`; }
+
+/* ---------- State ---------- */
+const state = {
+  running:false, fast:false, step:false, seed:null,
+  quarter:1, clock: 12*60, pos:'A', down:1, togo:10, yard:25,
+  score:{A:0,B:0}, momentum:50,
+  stats:{A:{yds:0,rush:0,pass:0,to:0,penY:0,penC:0,thirdM:0,thirdA:0,top:0},B:{yds:0,rush:0,pass:0,to:0,penY:0,penC:0,thirdM:0,thirdA:0,top:0}},
+  teams:{
+    A:{city:"Metro",name:"Blaze",abbr:"MTB",record:"0-0",color:"#e21d48",color2:"#0ea5e9",logo:"",emoji:"🔥",off:80,def:78,st:74,coach:76,run:46,agg:55},
+    B:{city:"Harbor",name:"Sharks",abbr:"HBS",record:"0-0",color:"#1dd1a1",color2:"#10b981",logo:"",emoji:"🦈",off:77,def:79,st:75,coach:74,run:49,agg:52}
+  },
+  settings:{tempo:50,randomness:35,injuries:"low",penalties:"realistic",qLen:12,overtime:"nfl",hfa:5,weather:"clear"},
+  rng: RNG()
+};
+
+/* ---------- Presets ---------- */
+const defaultLeague = [
+  {city:"Metro",name:"Blaze",abbr:"MTB",record:"0-0",color:"#e21d48",color2:"#0ea5e9",logo:"",emoji:"🔥",off:80,def:78,st:74,coach:76,run:46,agg:55},
+  {city:"Harbor",name:"Sharks",abbr:"HBS",record:"0-0",color:"#1dd1a1",color2:"#10b981",logo:"",emoji:"🦈",off:77,def:79,st:75,coach:74,run:49,agg:52},
+  {city:"Sierra",name:"Valley",abbr:"SVU",record:"0-0",color:"#00b0de",color2:"#000000",logo:"",emoji:"🗻",off:72,def:70,st:69,coach:71,run:52,agg:47},
+  {city:"Union",name:"Dragons",abbr:"CFU",record:"0-0",color:"#d92735",color2:"#0183dd",logo:"",emoji:"🐉",off:84,def:82,st:77,coach:80,run:42,agg:60},
+  {city:"Seaside",name:"Gulls",abbr:"SEA",record:"0-0",color:"#0183dd",color2:"#d92735",logo:"",emoji:"🕊️",off:68,def:74,st:70,coach:69,run:55,agg:44}
+];
+
+function populatePresets(){
+  const selA = $('#presetA'), selB = $('#presetB'); selA.innerHTML=''; selB.innerHTML='';
+  const stored = JSON.parse(localStorage.getItem('gps_presets')||'null')||defaultLeague;
+  stored.forEach((t,i)=>{ const optA=document.createElement('option'); optA.value=i; optA.textContent=`${t.city} ${t.name} (${t.abbr})`; selA.appendChild(optA); const optB=optA.cloneNode(true); selB.appendChild(optB); });
+  $('#bulkJSON').value = JSON.stringify(stored, null, 2);
+}
+
+/* ---------- UI ---------- */
+function setTeamHead(side){ const t = state.teams[side]; const name = `${t.city} ${t.name}`; $('#'+ (side==='A'?'nameA':'nameB')).textContent = name; $('#'+ (side==='A'?'abbrA':'abbrB')).textContent = t.abbr; $('#'+ (side==='A'?'recordA':'recordB')).textContent = t.record; const img = $('#'+ (side==='A'?'logoA':'logoB')); if(t.logo){ img.src = t.logo; img.alt = name; img.parentElement.style.background = '#000'; } else { img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="100%" height="100%" rx="12" ry="12" fill="${t.color}"/><text x="50%" y="56%" font-size="36" text-anchor="middle" dominant-baseline="middle">${t.emoji||'🏈'}</text></svg>`); } }
+function refreshTeamHeads(){ setTeamHead('A'); setTeamHead('B'); $('#statAName').textContent = state.teams.A.city+' '+state.teams.A.name; $('#statBName').textContent = state.teams.B.city+' '+state.teams.B.name; }
+function applySettingsToUI(){ $('#tempo').value = state.settings.tempo; $('#randomness').value = state.settings.randomness; $('#injuries').value = state.settings.injuries; $('#penalties').value = state.settings.penalties; $('#qLen').value = state.settings.qLen; $('#overtime').value = state.settings.overtime; $('#hfa').value = state.settings.hfa; $('#weather').value = state.settings.weather; $('#weatherPill').textContent = `Weather: ${state.settings.weather[0].toUpperCase()+state.settings.weather.slice(1)}`; }
+function applyTeamsToSetup(){ const A = state.teams.A, B = state.teams.B; $('#homeCity').value=A.city; $('#homeName').value=A.name; $('#homeAbbr').value=A.abbr; $('#homeRec').value=A.record; $('#homeColor').value=A.color; $('#homeColor2').value=A.color2; $('#homeLogo').value=A.logo; $('#homeEmoji').value=A.emoji; $('#homeOff').value=A.off; $('#homeDef').value=A.def; $('#homeST').value=A.st; $('#homeC').value=A.coach; $('#homeRun').value=A.run; $('#homeAgg').value=A.agg; $('#awayCity').value=B.city; $('#awayName').value=B.name; $('#awayAbbr').value=B.abbr; $('#awayRec').value=B.record; $('#awayColor').value=B.color; $('#awayColor2').value=B.color2; $('#awayLogo').value=B.logo; $('#awayEmoji').value=B.emoji; $('#awayOff').value=B.off; $('#awayDef').value=B.def; $('#awayST').value=B.st; $('#awayC').value=B.coach; $('#awayRun').value=B.run; $('#awayAgg').value=B.agg; }
+function updateScoreboard(){ $('#scoreA').textContent = state.score.A; $('#scoreB').textContent = state.score.B; $('#clock').textContent = `${fmtClock(Math.max(0,Math.floor(state.clock)))} Q${state.quarter}`; $('#ball').textContent = `Poss: ${state.pos==='A'?state.teams.A.abbr:state.teams.B.abbr}`; }
+function log(msg){ const el = document.createElement('div'); el.innerHTML = `<span class="mini">${nowStr()}</span> • ${msg}`; $('#log').appendChild(el); $('#log').scrollTop = $('#log').scrollHeight; }
+
+/* ---------- Small game engine (kept compact but feature-rich) ---------- */
+function kickoff(){ state.quarter=1; state.clock=state.settings.qLen*60; state.pos = (state.rng.float()<0.5)?'A':'B'; state.down=1; state.togo=10; state.yard=25; state.score={A:0,B:0}; state.stats={A:{yds:0,rush:0,pass:0,to:0,penY:0,penC:0,thirdM:0,thirdA:0,top:0},B:{yds:0,rush:0,pass:0,to:0,penY:0,penC:0,thirdM:0,thirdA:0,top:0}}; state.ballHistory=[]; state.momentum=50; updateScoreboard(); $('#log').innerHTML=''; log(`Coin toss: ${state.pos==='A'?state.teams.A.city:state.teams.B.city} receives.`); vibrate(10); drainClock(6); state.yard=25; updateWinProb(); drawFieldTint(); }
+function drainClock(seconds){ const tempo = state.settings.tempo; const adj = clamp(seconds * (0.6 + (tempo/100)*0.8), 4, 45); state.clock -= adj; if(state.clock <= 0){ if(state.quarter<4){ state.quarter++; state.clock = state.settings.qLen * 60; log(`End of Q${state.quarter-1}.`); } else { endOfRegulation(); } } const possSide = state.pos; state.stats[possSide].top += adj; }
+function endOfRegulation(){ if(state.score.A !== state.score.B){ state.running=false; state.fast=false; log(`<b>Final:</b> ${teamLabel('A')} ${state.score.A} — ${teamLabel('B')} ${state.score.B}`); vibrate(40); }else{ if(state.settings.overtime==='none'){ log(`<b>Final (Tie):</b> ${teamLabel('A')} ${state.score.A} — ${teamLabel('B')} ${state.score.B}`); state.running=false; state.fast=false; }else if(state.settings.overtime==='college'){ collegeOT(); }else{ nflOT(); } } updateScoreboard(); updateWinProb(); }
+function teamLabel(side){ const t = state.teams[side]; return `${t.city} ${t.name}`; }
+function switchPossession(touchback=true){ state.pos = (state.pos==='A')?'B':'A'; state.down = 1; state.togo = 10; state.yard = touchback?25:(100 - state.yard); state.possStartClock = state.clock; }
+function penaltyChance(){ const pSet = state.settings.penalties; if(pSet==='off') return 0; const base = pSet==='tight' ? 0.08 : 0.05; return base + (state.settings.randomness/100)*0.02; }
+function applyPenalty(){ const yards = choice([5,10,10,15]); const accept = state.rng.float()<0.88; const side = state.pos; if(accept){ state.stats[side].penC += 1; state.stats[side].penY += yards; state.yard = clamp(state.yard - yards, 1, 99); log(`Penalty on ${teamLabel(side)}: -${yards} yards.`); }else{ log(`Penalty declined.`); } }
+function weatherMod(){ switch(state.settings.weather){case 'clear': return {pass:0,kick:0,fumble:0};case 'wind': return {pass:-3,kick:-6,fumble:0.2};case 'rain': return {pass:-5,kick:-4,fumble:0.6};case 'snow': return {pass:-7,kick:-8,fumble:0.9};case 'heat': return {pass:-1,kick:-1,fumble:0.1};} }
+function hfaMod(side){ return (side==='A'?state.settings.hfa:0); }
+function nextPlay(){
+  if(state.quarter>4 && !state.running) return;
+  const offense = state.pos, defense = offense==='A'?'B':'A';
+  const off = state.teams[offense], def = state.teams[defense];
+  const weath = weatherMod();
+  let offPower = off.off + off.coach*0.2 + hfaMod(offense) - (100-state.momentum)*0.05;
+  let defPower = def.def + def.coach*0.2 + hfaMod(defense) - (state.momentum)*0.05;
+  const diff = offPower - defPower;
+  const chaos = state.settings.randomness;
+  const runBias = off.run/100;
+  const isRun = state.rng.float() < runBias;
+  let yards = Math.round((isRun? rand(-3,8): rand(-8,25)) + diff*0.05 + (isRun?0:(weath.pass)) + (chaos>50?rand(-3,3):rand(-1.5,1.5)));
+  if(state.rng.float() < (0.03 + chaos/200 + Math.max(0,diff)/400)){ yards += Math.round(rand(15,45)); log(`🔊 Big play! ${isRun?'Run':'Pass'} breaks into the open.`); vibrate(10); }
+  const toChance = 0.025 + (chaos/300) + (isRun ? (weath.fumble||0)/100 : 0);
+  if(state.rng.float() < toChance){ const type = isRun && state.rng.float()<0.55 ? 'fumble' : 'interception'; log(`❌ Turnover! ${type} by ${teamLabel(offense)}.`); state.stats[offense].to += 1; state.momentum = clamp(state.momentum - 12, 0, 100); switchPossession(false); drainClock(rand(10,25)); updateScoreboard(); updateWinProb(); return; }
+  if(state.rng.float() < penaltyChance()){ applyPenalty(); }
+  const wasThird = state.down===3;
+  state.yard = clamp(state.yard + yards, 1, 99);
+  if(isRun){ state.stats[offense].rush += Math.max(0,yards); } else { state.stats[offense].pass += Math.max(0,yards); }
+  state.stats[offense].yds += Math.max(0,yards);
+  if(yards>=state.togo){ log(`${isRun?'Run':'Pass'} for ${yards} yards — First down!`); state.down = 1; state.togo = 10; state.momentum = clamp(state.momentum + 2, 0, 100); }
+  else if(state.yard>=100){ touchdown(offense); return; }
+  else{ state.togo -= Math.max(0,yards); state.down++; log(`${isRun?'Run':'Pass'} for ${yards} yards — ${state.down>4?'':`${state.down} & ${state.togo}`}`); if(wasThird){ state.stats[offense].thirdA++; if(yards>=state.togo+yards) state.stats[offense].thirdM++; } if(state.down===4){ const canKick = (state.yard>60); const goForIt = (off.agg + chaos*0.2 + (state.yard>80?10:0) - (state.togo>2?10:0)) > rand(40,80); if(goForIt){ const y = Math.round(rand(-3,8)+diff*0.03); state.yard = clamp(state.yard + y, 1, 99); if(y>=state.togo){ log(`4th down attempt converts with a ${y} yard ${isRun?'run':'pass'}!`); state.down=1; state.togo=10; drainClock(rand(12,24)); state.momentum = clamp(state.momentum + 5, 0, 100); }else{ log(`4th down attempt fails by ${state.togo - y} yards.`); state.momentum = clamp(state.momentum - 6, 0, 100); switchPossession(false); } } else if(canKick && (100-state.yard)<60){ fieldGoal(offense); return; } else { log(`Punt. Field flips.`); const net = Math.round(rand(35,46) + (state.teams[offense].st - 70)*0.3 + (weatherMod().kick||0)); state.yard = clamp(100 - (state.yard + net), 1, 99); switchPossession(false); } drainClock(rand(10,22)); updateScoreboard(); updateWinProb(); return; } }
+  if(state.yard>=100){ touchdown(offense); return; }
+  drainClock(rand(18,35)); updateScoreboard(); updateWinProb();
+}
+function touchdown(side){ state.score[side]+=6; log(`🟢 Touchdown ${teamLabel(side)}!`); const two = state.rng.float() < ((state.teams[side].agg-40)/120); if(two){ if(state.rng.float() < 0.48 + (state.teams[side].off-70)/400 ){ state.score[side]+=2; log(`2-point try is good.`); }else log(`2-point try fails.`); }else{ const good = state.rng.float() < (0.94 + (state.teams[side].st-70)/400 + (weatherMod().kick||0)/100); if(good){ state.score[side]+=1; log(`Extra point is good.`); } else log(`Extra point is no good.`); } state.momentum = clamp(side==='A'?state.momentum+8:state.momentum-8,0,100); switchPossession(true); drainClock(rand(10,18)); updateScoreboard(); updateWinProb(); }
+function fieldGoal(side){ const dist = 120 - state.yard; let base = 0.88 - Math.max(0, (dist-45))*0.012; base += (state.teams[side].st-70)/300 + (weatherMod().kick||0)/100; const good = state.rng.float() < base; if(good){ state.score[side]+=3; log(`🟦 ${teamLabel(side)} hits a ${Math.max(18,dist)}-yard field goal.`); } else { log(`🟥 ${teamLabel(side)} misses a ${Math.max(18,dist)}-yard field goal.`); } switchPossession(true); drainClock(rand(8,16)); updateScoreboard(); updateWinProb(); }
+
+function updateWinProb(){ const timeLeft = Math.max(1,(4 - (state.quarter-1) - state.clock/(state.settings.qLen*60))); const percTime = clamp(1 - (state.quarter-1 + (state.clock/(state.settings.qLen*60)))/4, 0,1); const diff = state.score.A - state.score.B; const preGameEdge = (state.teams.A.off + state.teams.A.def) - (state.teams.B.off + state.teams.B.def); let wpA = 50 + diff*6 + preGameEdge*0.08 + (state.momentum-50)*0.1 + (state.pos==='A'?1.5:-1.5); wpA = clamp(wpA, 0, 100); wpA = 50 + (wpA-50) * (0.4 + percTime*0.6); $('#wpBar').style.width = `${clamp(wpA,0,100)}%`; $('#wpALab').textContent = `${state.teams.A.abbr} ${Math.round(clamp(wpA,0,100))}%`; $('#wpBLab').textContent = `${state.teams.B.abbr} ${Math.round(100-clamp(wpA,0,100))}%`; $('#momBar').style.width = `${state.momentum}%`; }
+
+/* ---------- Overtime ---------- */
+function nflOT(){ log(`<b>Overtime begins (NFL).</b>`); state.clock = state.settings.qLen * 60; let fgOnlyOnce = false; state.running = true; function tick(){ if(!state.running) return; const sBeforeA = state.score.A, sBeforeB = state.score.B; nextPlay(); if(state.score.A!==sBeforeA || state.score.B!==sBeforeB){ if(!fgOnlyOnce){ const diffA = state.score.A - sBeforeA, diffB = state.score.B - sBeforeB; const points = Math.abs(diffA>0?diffA:diffB); if(points===3){ fgOnlyOnce = true; }else{ state.running=false; log(`<b>Final (OT):</b> ${teamLabel('A')} ${state.score.A} — ${teamLabel('B')} ${state.score.B}`); updateScoreboard(); return; } }else{ state.running=false; log(`<b>Final (OT):</b> ${teamLabel('A')} ${state.score.A} — ${teamLabel('B')} ${state.score.B}`); updateScoreboard(); return; } } if(state.clock<=0){ state.running=false; log(`<b>Final (OT Tie):</b> ${teamLabel('A')} ${state.score.A} — ${teamLabel('B')} ${state.score.B}`); return; } if(state.fast) requestAnimationFrame(tick); } tick(); }
+function collegeOT(){ log(`<b>Overtime begins (College).</b>`); let round = 1; let done=false; while(!done && round<10){ ['A','B'].forEach(side=>{ state.pos = side; state.down=1; state.togo=10; state.yard=75; log(`OT ${round}: ${teamLabel(side)} ball at 25.`); for(let i=0;i<10;i++){ const sA=state.score.A,sB=state.score.B; nextPlay(); if(state.score.A!==sA || state.score.B!==sB){ break; } if(state.down===1 && state.togo===10 && state.yard===25) break; } }); if(state.score.A!==state.score.B){ done=true; break; } round++; } log(`<b>Final (OT):</b> ${teamLabel('A')} ${state.score.A} — ${teamLabel('B')} ${state.score.B}`); }
+
+/* ---------- Stats UI ---------- */
+function updateStatsUI(){ const A=state.stats.A, B=state.stats.B; $('#aYds').textContent=A.yds; $('#bYds').textContent=B.yds; $('#aRush').textContent=A.rush; $('#bRush').textContent=B.rush; $('#aPass').textContent=A.pass; $('#bPass').textContent=B.pass; $('#aTO').textContent=A.to; $('#bTO').textContent=B.to; $('#aTOP').textContent=fmtClock(A.top); $('#bTOP').textContent=fmtClock(B.top); $('#aPen').textContent=`${A.penC}-${A.penY}`; $('#bPen').textContent=`${B.penC}-${B.penY}`; $('#a3rd').textContent=`${A.thirdM}/${A.thirdA}`; $('#b3rd').textContent=`${B.thirdM}/${B.thirdA}`; }
+function drawBoxCard(){ const c = $('#boxCanvas'), ctx = c.getContext('2d'); c.classList.remove('hidden'); ctx.fillStyle = '#0c0f14'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle='#e9eef7'; ctx.font='700 42px system-ui, -apple-system, sans-serif'; ctx.fillText('Gridiron Pocket Sim — Box Score', 24, 60); const A = state.teams.A, B = state.teams.B; function drawTeam(x,y,t,score){ ctx.fillStyle = t.color; ctx.fillRect(x,y,300,120); ctx.fillStyle = hexToRGBA('#000', .25); ctx.fillRect(x,y,300,120); ctx.fillStyle = '#fff'; ctx.font='800 38px system-ui, -apple-system, sans-serif'; ctx.fillText(`${t.city} ${t.name}`, x+16, y+50); ctx.font='700 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`${t.abbr} • ${t.record}`, x+16, y+86); ctx.font='800 52px system-ui, -apple-system, sans-serif'; ctx.textAlign='right'; ctx.fillText(String(score), x+280, y+86); ctx.textAlign='left'; } drawTeam(24,100,A,state.score.A); drawTeam(24,236,B,state.score.B); ctx.font='700 28px system-ui, -apple-system, sans-serif'; ctx.fillStyle='#e9eef7'; ctx.fillText('Team Stats', 24, 392); ctx.font='600 22px system-ui, -apple-system, sans-serif'; const labels = ['Total Yards','Rush Yards','Pass Yards','Turnovers','Time of Poss','Penalties','3rd Down']; const aVals = [state.stats.A.yds,state.stats.A.rush,state.stats.A.pass,state.stats.A.to,fmtClock(state.stats.A.top),`${state.stats.A.penC}-${state.stats.A.penY}`,`${state.stats.A.thirdM}/${state.stats.A.thirdA}`]; const bVals = [state.stats.B.yds,state.stats.B.rush,state.stats.B.pass,state.stats.B.to,fmtClock(state.stats.B.top),`${state.stats.B.penC}-${state.stats.B.penY}`,`${state.stats.B.thirdM}/${state.stats.B.thirdA}`]; labels.forEach((lab,i)=>{ const y = 432 + i*44; ctx.fillStyle = '#9fb2cc'; ctx.fillText(lab, 24, y); ctx.fillStyle = '#e9eef7'; ctx.textAlign='right'; ctx.fillText(String(aVals[i]), 360, y); ctx.fillText(String(bVals[i]), 696, y); ctx.textAlign='left'; }); ctx.fillStyle='#9fb2cc'; ctx.font='600 18px system-ui, -apple-system, sans-serif'; ctx.fillText(`Seed: ${state.seed||'random'} • Weather: ${state.settings.weather} • Qlen: ${state.settings.qLen} • ${new Date().toLocaleString()}`, 24, 1220); $('#dlCard').href = c.toDataURL('image/png'); $('#dlCard').style.display='inline-flex'; }
+
+/* ---------- Cosmetic ---------- */
+function drawFieldTint(){ document.body.style.background = `radial-gradient(1200px 600px at 50% -200px, ${hexToRGBA(state.teams.A.color, .15)}, transparent), radial-gradient(1200px 600px at 50% 110%, ${hexToRGBA(state.teams.B.color, .15)}, transparent), var(--bg)`; }
+
+/* ---------- Controls: use click handlers (touch already mapped to click above) ---------- */
+document.addEventListener('DOMContentLoaded', function(){
+  populatePresets(); applySettingsToUI(); applyTeamsToSetup(); refreshTeamHeads(); drawFieldTint(); updateWinProb();
+
+  $('#btnKickoff').addEventListener('click',()=>{ kickoff(); updateStatsUI(); });
+  $('#btnPlay').addEventListener('click',()=>{ state.running=true; state.fast=false; runLoop(); });
+  $('#btnFast').addEventListener('click',()=>{ state.running=true; state.fast=true; runLoop(); });
+  $('#btnPause').addEventListener('click',()=>{ state.running=false; state.fast=false; });
+  $('#btnReset').addEventListener('click',()=>{ state.running=false; kickoff(); });
+  $('#btnSwap').addEventListener('click',()=>{ const tmp = state.teams.A; state.teams.A = state.teams.B; state.teams.B = tmp; refreshTeamHeads(); drawFieldTint(); updateWinProb(); });
+  $('#btnCoin').addEventListener('click',()=>{ const w = state.rng.float()<0.5?'A':'B'; log(`Coin flip: ${teamLabel(w)} wins.`); });
+  $('#btnStep').addEventListener('click',()=>{ nextPlay(); updateStatsUI(); });
+  $('#btnToEnd').addEventListener('click',()=>{
+    state.running=true; state.fast=true;
+    (function simToEnd(){
+      if(!state.running) return;
+      const scoreBefore = `${state.score.A}-${state.score.B}`;
+      nextPlay();
+      updateStatsUI();
+      if(state.quarter>4 && (state.score.A!==state.score.B || state.settings.overtime==='none')){ state.running=false; return; }
+      if(state.fast) requestAnimationFrame(simToEnd);
+    })();
+  });
+  $('#btnClearLog').addEventListener('click',()=>$('#log').innerHTML='');
+  $('#btnQuickStart').addEventListener('click',()=>{ kickoff(); state.running=true; state.fast=true; runLoop(); });
+
+  $('#tempo').addEventListener('input',e=>{ state.settings.tempo=+e.target.value; });
+  $('#randomness').addEventListener('input',e=>{ state.settings.randomness=+e.target.value; });
+  $('#injuries').addEventListener('change',e=>{ state.settings.injuries=e.target.value; });
+  $('#penalties').addEventListener('change',e=>{ state.settings.penalties=e.target.value; });
+  $('#qLen').addEventListener('input',e=>{ state.settings.qLen=clamp(+e.target.value,1,20); });
+  $('#overtime').addEventListener('change',e=>{ state.settings.overtime=e.target.value; });
+  $('#hfa').addEventListener('input',e=>{ state.settings.hfa=+e.target.value; });
+  $('#weather').addEventListener('change',e=>{ state.settings.weather=e.target.value; $('#weatherPill').textContent=`Weather: ${e.target.options[e.target.selectedIndex].text}`; });
+
+  $('#applyTeams').addEventListener('click',()=>{
+    const A = state.teams.A, B = state.teams.B;
+    A.city=$('#homeCity').value; A.name=$('#homeName').value; A.abbr=$('#homeAbbr').value; A.record=$('#homeRec').value;
+    A.color=$('#homeColor').value; A.color2=$('#homeColor2').value; A.logo=$('#homeLogo').value; A.emoji=$('#homeEmoji').value;
+    A.off=+$('#homeOff').value; A.def=+$('#homeDef').value; A.st=+$('#homeST').value; A.coach=+$('#homeC').value; A.run=+$('#homeRun').value; A.agg=+$('#homeAgg').value;
+    B.city=$('#awayCity').value; B.name=$('#awayName').value; B.abbr=$('#awayAbbr').value; B.record=$('#awayRec').value;
+    B.color=$('#awayColor').value; B.color2=$('#awayColor2').value; B.logo=$('#awayLogo').value; B.emoji=$('#awayEmoji').value;
+    B.off=+$('#awayOff').value; B.def=+$('#awayDef').value; B.st=+$('#awayST').value; B.coach=+$('#awayC').value; B.run=+$('#awayRun').value; B.agg=+$('#awayAgg').value;
+    refreshTeamHeads(); drawFieldTint(); updateWinProb(); log('Applied team settings.');
+  });
+
+  $('#savePreset').addEventListener('click',()=>{ const presets = JSON.parse(localStorage.getItem('gps_presets')||'null')||defaultLeague; presets.push({...state.teams.A},{...state.teams.B}); localStorage.setItem('gps_presets', JSON.stringify(presets)); populatePresets(); log('Teams saved as presets.'); });
+  $('#loadA').addEventListener('click',()=>{ const idx = +$('#presetA').value; const p = (JSON.parse(localStorage.getItem('gps_presets')||'null')||defaultLeague)[idx]; Object.assign(state.teams.A, p); applyTeamsToSetup(); refreshTeamHeads(); drawFieldTint(); });
+  $('#loadB').addEventListener('click',()=>{ const idx = +$('#presetB').value; const p = (JSON.parse(localStorage.getItem('gps_presets')||'null')||defaultLeague)[idx]; Object.assign(state.teams.B, p); applyTeamsToSetup(); refreshTeamHeads(); drawFieldTint(); });
+
+  $('#importJSON').addEventListener('click',()=>{ try{ const arr = JSON.parse($('#bulkJSON').value); if(!Array.isArray(arr)) throw new Error('Expected an array'); localStorage.setItem('gps_presets', JSON.stringify(arr)); populatePresets(); log('League presets imported.'); }catch(err){ alert('Invalid JSON: '+err.message); } });
+  $('#exportJSON').addEventListener('click',()=>{ const league = JSON.parse(localStorage.getItem('gps_presets')||'null')||defaultLeague; const blob = new Blob([JSON.stringify(league, null, 2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='league_presets.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 3000); });
+  $('#clearJSON').addEventListener('click',()=>$('#bulkJSON').value='');
+
+  $('#saveLocal').addEventListener('click',()=>{ localStorage.setItem('gps_state', JSON.stringify({state})); log('Saved to device.'); });
+  $('#loadLocal').addEventListener('click',()=>{ const s = JSON.parse(localStorage.getItem('gps_state')||'null'); if(s){ Object.assign(state, s.state); state.rng = RNG(); refreshTeamHeads(); applySettingsToUI(); applyTeamsToSetup(); updateStatsUI(); updateScoreboard(); updateWinProb(); drawFieldTint(); log('Loaded from device.'); }else{ alert('No save found.'); } });
+  $('#exportState').addEventListener('click',()=>{ const blob = new Blob([JSON.stringify({state}, null, 2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='gridiron_pocket_sim_state.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 3000); });
+  $('#importState').addEventListener('click',()=>$('#filePicker').click());
+  $('#filePicker').addEventListener('change',e=>{ const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ev => { try{ const s = JSON.parse(ev.target.result); Object.assign(state, s.state); state.rng = RNG(); refreshTeamHeads(); applySettingsToUI(); applyTeamsToSetup(); updateStatsUI(); updateScoreboard(); updateWinProb(); drawFieldTint(); log('Imported game state.'); }catch(err){ alert('Invalid file: '+err.message); } }; reader.readAsText(f); });
+
+  $('#btnBox').addEventListener('click',()=>{ drawBoxCard(); });
+  $('#btnClearStats').addEventListener('click',()=>{ state.stats = {A:{yds:0,rush:0,pass:0,to:0,penY:0,penC:0,thirdM:0,thirdA:0,top:0},B:{yds:0,rush:0,pass:0,top:0,penY:0,penC:0,thirdM:0,thirdA:0}}; updateStatsUI(); });
+
+  // Tabs
+  $$('#tabs .tab').forEach(btn=>btn.addEventListener('click', e=>{ $$('#tabs .tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); $$('.section').forEach(s=>s.classList.remove('active')); $('#'+btn.dataset.target).classList.add('active'); }));
+
+  // Run loop
+  function runLoop(){ (function tick(){ if(!state.running) return; nextPlay(); updateStatsUI(); if(state.fast) requestAnimationFrame(tick); else setTimeout(tick, 450); })(); }
+
+}); // end DOMContentLoaded
+
+</script>
+</body>
+</html>
